@@ -29,6 +29,7 @@ export const MODEL = {
   "floorArea": 13783,
   "doors": 138,
   "cleanroomDoors": 115,
+  "proposedDoors": 90,
   "racks": 300,
   "buildings": [
     {

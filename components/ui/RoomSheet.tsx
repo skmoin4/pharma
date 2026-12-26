@@ -24,11 +24,15 @@ export function RoomSheet() {
   const index = useApp((s) => s.room);
   const pickRoom = useApp((s) => s.pickRoom);
   const journey = useApp((s) => s.journey);
+  const inside = useApp((s) => s.inside);
+  const setInside = useApp((s) => s.setInside);
   const plant = useData((s) => s.plant);
   if (index === null || !plant || journey) return null;
   const r = plant.rooms[index];
   const grade = GRADE_INFO[r.grade];
-  const height = r.ceiled ? sheet.ceiling.yes : r.h >= MODEL.eaves - 0.5 ? sheet.ceiling.eaves : sheet.ceiling.no;
+  const height = r.ceiled ? sheet.ceiling.yes : r.ceilingProposed ? sheet.ceiling.proposed : r.h >= MODEL.eaves - 0.5 ? sheet.ceiling.eaves : sheet.ceiling.no;
+  const proposed = r.doors.filter((di) => plant.doors[di].proposed).length;
+  const modelled = r.doors.length - proposed;
   const opens = [
     ...new Set(
       r.doors.map((di) => {
@@ -54,6 +58,15 @@ export function RoomSheet() {
         </button>
       </div>
 
+      <button
+        type="button"
+        onClick={() => setInside(!inside)}
+        className={`${inside ? "ghost" : "cta text-ink-950"} mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 font-display text-sm font-semibold`}
+      >
+        <Icon name={inside ? "back" : "arrow"} className="size-4" />
+        {inside ? sheet.leave : sheet.enter}
+      </button>
+
       <p className="mt-4 flex items-center gap-2 font-mono text-[10px] tracking-[0.12em] text-mint-400 uppercase">
         <span aria-hidden className="size-1.5 rounded-full bg-mint-400" />
         {sheet.real}
@@ -62,7 +75,7 @@ export function RoomSheet() {
         <Row label={sheet.rows.area} value={`${r.area.toFixed(1)} m²`} />
         <Row label={sheet.rows.height} value={`${r.h.toFixed(2)} m`} sub={height} />
         <Row label={sheet.rows.volume} value={`${fmt(r.volume)} m³`} />
-        <Row label={sheet.rows.doors} value={r.doors.length ? String(r.doors.length) : sheet.noDoor} />
+        <Row label={sheet.rows.doors} value={modelled ? `${modelled} ${sheet.modelled}` : sheet.noDoor} sub={proposed ? `+ ${proposed} ${sheet.proposedDoors}` : undefined} />
         {opens.length > 0 && (
           <div className="py-1.5">
             <dt className="text-[12px] text-white/55">{sheet.rows.opens}</dt>

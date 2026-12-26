@@ -36,6 +36,7 @@ export function RoomsLayer({ plant, derived }: { plant: Plant; derived: Derived 
   const tool = useApp((s) => s.tool);
   const room = useApp((s) => s.room);
   const journey = useApp((s) => s.journey);
+  const inside = useApp((s) => s.inside);
   const open = OPEN_MODES.has(mode);
   const mesh = useRef<Mesh>(null);
   const outline = useRef<LineSegments>(null);
@@ -141,7 +142,7 @@ export function RoomsLayer({ plant, derived }: { plant: Plant; derived: Derived 
     m.visible = o > 0.02;
     if (!m.visible) return;
     material.opacity = smooth(0.25, 0.85, o);
-    (material.userData.glow as { value: number }).value = 0.16 + 0.3 * live.night;
+    (material.userData.glow as { value: number }).value = (0.16 + 0.3 * live.night) * (1 - 0.85 * live.inside);
     const { to, now, sweep } = paint;
     const hover = useApp.getState().hover;
     const k = paint.started ? 1 - Math.exp(-7 * dt) : 1;
@@ -179,7 +180,7 @@ export function RoomsLayer({ plant, derived }: { plant: Plant; derived: Derived 
   });
 
   const at = (e: ThreeEvent<PointerEvent | MouseEvent>) => plant.roomAt(e.point.x, e.point.z);
-  const interactive = open && !journey;
+  const interactive = open && !journey && !inside;
 
   return (
     <>
@@ -209,7 +210,7 @@ export function RoomsLayer({ plant, derived }: { plant: Plant; derived: Derived 
           s.pickRoom(s.room === i ? null : i);
         }}
       />
-      {picked && open && (
+      {picked && open && !inside && (
         <>
           <mesh ref={fill} geometry={picked.wash} material={washMat} position-y={FLOOR_Y + 0.03} renderOrder={3} />
           <lineSegments ref={outline} geometry={picked.lines} material={lineMat} position-y={FLOOR_Y + 0.06} renderOrder={4} />

@@ -27,8 +27,8 @@ export const ROUTES: readonly RouteSpec[] = [
     id: "people",
     label: "People",
     color: "#6FE3FF",
-    stops: ["out:34", 34, 63, 62, 154, 120],
-    note: "Staff entrance, change rooms and airlock, then the clean corridor into a process room.",
+    stops: ["out:21", 21, 51, 79, 78, 104, 154, 120],
+    note: "Entrance lobby, shoe change and change room, then the clean corridor into a process room.",
   },
   {
     id: "material",
@@ -41,7 +41,7 @@ export const ROUTES: readonly RouteSpec[] = [
     id: "product",
     label: "Product",
     color: "#5FE3B0",
-    stops: [138, 126, 120, 176, 187, 102, 83, 123, 116],
+    stops: [138, 126, 120, 176, 187, 102, 151, 193, 116],
     note: "From dispensed powder to a packed, released batch.",
   },
   {
@@ -67,7 +67,8 @@ export const JOURNEY: readonly JourneyStep[] = [
   { room: 176, title: "Compression", body: "Rotary presses turn the blend into tablets, checked for weight and hardness as they run." },
   { room: 187, title: "Coating", body: "Tablets tumble in a perforated pan while the coat is sprayed on and dried." },
   { room: 102, title: "Primary packing", body: "Tablets are sealed into blisters: the last room where the product is open to the air." },
-  { room: 83, title: "Packed goods hold", body: "Packed batches wait on the racks for quality release." },
+  { room: 151, title: "Secondary packing", body: "Blisters go into cartons with a leaflet, then into shippers, each coded and checked." },
+  { room: 193, title: "Finished goods warehouse", body: "Packed batches wait on the racks for quality release." },
   { room: 116, title: "Dispatch", body: "Released stock leaves through the dispatch bay." },
 ];
 
@@ -83,8 +84,10 @@ export interface BuiltRoute {
   rooms: number[];
   /** Distance along the route at which each stop room is reached (label point), by room index. */
   marks: { room: number; at: number }[];
-  /** Hops between stops that no chain of modelled doors joins. */
+  /** Hops between stops that no chain of doors joins. */
   gaps: number;
+  /** Doors the route goes through that are proposed, not modelled. */
+  proposed: number;
 }
 
 /** Node ids: door d -> d, room r's label point -> doors + r. */
@@ -162,6 +165,7 @@ export function buildRoutes(plant: Plant): BuiltRoute[] {
     const marks: { room: number; at: number }[] = [];
     let length = 0;
     let gaps = 0;
+    const through = new Set<number>();
     const push = (x: number, z: number) => {
       const n = points.length;
       if (n >= 2) {
@@ -182,13 +186,14 @@ export function buildRoutes(plant: Plant): BuiltRoute[] {
         continue;
       }
       for (const e of chain) {
+        if (e.to < nd && plant.doors[e.to].proposed) through.add(e.to);
         if (rooms[rooms.length - 1] !== e.room) rooms.push(e.room);
         for (let k = 0; k < e.pts.length; k += 2) push(e.pts[k], e.pts[k + 1]);
       }
       const stop = spec.stops[i + 1];
       if (typeof stop === "number") marks.push({ room: roomIndex(stop), at: length });
     }
-    return { id: spec.id, color: spec.color, points, at, length, rooms, marks, gaps };
+    return { id: spec.id, color: spec.color, points, at, length, rooms, marks, gaps, proposed: through.size };
   });
 }
 

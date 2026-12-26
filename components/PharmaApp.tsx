@@ -31,6 +31,7 @@ export function PharmaApp({ kiosk = false }: { kiosk?: boolean }) {
   const introDone = useApp((s) => s.intro === "done");
   const touched = useApp((s) => s.touched);
   const touring = useApp((s) => s.tour !== null);
+  const inside = useApp((s) => s.inside);
   const error = useData((s) => s.error);
   useTourDriver();
   useKiosk(kiosk);
@@ -61,7 +62,8 @@ export function PharmaApp({ kiosk = false }: { kiosk?: boolean }) {
         return;
       }
       if (e.key !== "Escape") return;
-      if (s.room !== null) s.pickRoom(null);
+      if (s.inside) s.setInside(false);
+      else if (s.room !== null) s.pickRoom(null);
       else if (s.utility !== null) s.setUtility(null);
       else if (s.grade !== null) s.setGrade(null);
       else if (s.check !== null) s.setCheck(null);
@@ -130,13 +132,13 @@ export function PharmaApp({ kiosk = false }: { kiosk?: boolean }) {
           </div>
         </div>
       )}
-      {ready && introDone && !touched && !touring && (
+      {ready && introDone && (inside || !touched) && !touring && (
         <p aria-hidden className="hint pointer-events-none absolute bottom-24 left-1/2 z-20 -translate-x-1/2 rounded-full border border-white/10 bg-ink-900/60 px-4 py-2 font-mono text-[10px] tracking-[0.12em] whitespace-nowrap text-steel-300 uppercase backdrop-blur-md sm:bottom-28 sm:text-[11px]">
-          {fine ? hint.mouse : hint.touch}
+          {inside ? hint.inside : fine ? hint.mouse : hint.touch}
         </p>
       )}
 
-      {!kiosk && <HoverTip />}
+      {!kiosk && !inside && <HoverTip />}
       <TourCaption />
       {!unsupported && <ModeNav />}
 

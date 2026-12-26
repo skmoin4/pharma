@@ -12,6 +12,10 @@ export const scene = {
   night: 1,
   /** Opening build-up, 0..1 (1 = everything in place). */
   build: 0,
+  /** 0 = looking at the plan, 1 = standing inside the picked room. */
+  inside: 0,
+  /** Clear height of the room being stood in, m. */
+  insideH: 2.55,
   /** HVAC design run, 0..1. */
   hvac: 0,
   /** The tool on stage, 0..1. */

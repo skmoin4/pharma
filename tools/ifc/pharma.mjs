@@ -772,6 +772,120 @@ for (const { e, cls } of plantDoors) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Proposed doors: the model leaves many rooms without one            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The model is an early revision: many rooms are closed on every side. So that every room can
+ * be reached, a door is PROPOSED in a wall the room shares with a room that already connects to
+ * the rest (a corridor for preference). Proposed doors are marked as such everywhere: they are
+ * a suggestion to the modelling team, never passed off as part of the model.
+ */
+{
+  const MAX_WALL = 16; // cells: walls up to 0.8 m thick
+  const MIN_RUN = 1.2; // metres of shared wall a door needs
+  const roomOf = (c) => (idOf.has(grid[c]) ? idOf.get(grid[c]) : -1);
+  /** Shared wall runs: rooms a and b face each other across a wall. */
+  const shared = [];
+  const scan = (alongX) => {
+    // alongX: the wall runs along X, so the two rooms are apart in Z (a on the -Z side).
+    const outer = alongX ? GW : GH;
+    const inner = alongX ? GH : GW;
+    const at = (o, i) => (alongX ? i * GW + o : o * GW + i);
+    const open = new Map(); // key -> { a, b, w0, w1, start, last }
+    const close = (run) => {
+      const len = (run.last - run.start + 1) * RES;
+      if (len >= MIN_RUN) shared.push({ ...run, len, alongX });
+    };
+    for (let o = 0; o < outer; o++) {
+      const seen = new Set();
+      for (let i = 0; i < inner - 1; i++) {
+        const a = roomOf(at(o, i));
+        if (a < 0 || grid[at(o, i + 1)] !== WALL) continue;
+        let k = 1;
+        while (k <= MAX_WALL && i + k < inner && grid[at(o, i + k)] === WALL) k++;
+        if (k > MAX_WALL || i + k >= inner) continue;
+        const b = roomOf(at(o, i + k));
+        if (b < 0 || b === a) continue;
+        const key = `${a}|${b}|${i + 1}|${i + k - 1}`;
+        seen.add(key);
+        const run = open.get(key);
+        if (run && run.last === o - 1) run.last = o;
+        else {
+          if (run) close(run);
+          open.set(key, { a, b, w0: i + 1, w1: i + k - 1, start: o, last: o });
+        }
+      }
+      for (const [key, run] of open) {
+        if (!seen.has(key) && run.last < o) {
+          close(run);
+          open.delete(key);
+        }
+      }
+    }
+    for (const run of open.values()) close(run);
+  };
+  scan(true);
+  scan(false);
+
+  // Rooms already joined by the model's doors.
+  const parent = rooms.map((_, i) => i);
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const joined = new Set();
+  for (const d of doors) {
+    if (d.a >= 0 && d.b >= 0) {
+      parent[find(d.a)] = find(d.b);
+      joined.add(`${Math.min(d.a, d.b)}|${Math.max(d.a, d.b)}`);
+    }
+  }
+  // The part of the plan everything else must reach: the largest joined group.
+  const size = new Map();
+  rooms.forEach((_, i) => size.set(find(i), (size.get(find(i)) ?? 0) + 1));
+  let main = [...size].sort((x, y) => y[1] - x[1])[0][0];
+  // Long, narrow rooms are corridors: the best place for a room to open onto.
+  const corridor = rooms.map((r) => r.area / (r.width * r.width) > 7 && r.area > 18);
+  const score = (run, inside) => (corridor[inside] ? 100 : 0) + Math.min(run.len, 6) - (run.w1 - run.w0 + 1) * RES * 2;
+  let added = 0;
+  for (;;) {
+    let best = null;
+    let bestScore = -Infinity;
+    for (const run of shared) {
+      const fa = find(run.a) === find(main);
+      const fb = find(run.b) === find(main);
+      if (fa === fb) continue;
+      if (joined.has(`${Math.min(run.a, run.b)}|${Math.max(run.a, run.b)}`)) continue;
+      const sc = score(run, fa ? run.a : run.b);
+      if (sc > bestScore) {
+        bestScore = sc;
+        best = run;
+      }
+    }
+    if (!best) break;
+    const mid = (best.start + best.last + 1) / 2;
+    const wall = (best.w0 + best.w1 + 1) / 2;
+    const wide = best.len >= 3.4 && rooms[best.a].area > 30 && rooms[best.b].area > 30;
+    doors.push({
+      x: +(RX0 + (best.alongX ? mid : wall) * RES).toFixed(2),
+      z: +(RZ0 + (best.alongX ? wall : mid) * RES).toFixed(2),
+      w: wide ? 1.5 : 0.95,
+      h: 2.1,
+      alongX: best.alongX,
+      a: best.a,
+      b: best.b,
+      cls: "door-clean",
+      proposed: true,
+      t: +((best.w1 - best.w0 + 1) * RES).toFixed(2),
+    });
+    joined.add(`${Math.min(best.a, best.b)}|${Math.max(best.a, best.b)}`);
+    parent[find(best.a)] = find(best.b);
+    main = find(main);
+    added++;
+  }
+  const groups = new Set(rooms.map((_, i) => find(i))).size;
+  console.log(`proposed doors ${added}; room groups left unjoined ${groups - 1}`);
+}
+
+/* ------------------------------------------------------------------ */
 /* Navigation: walkable paths inside each room, door to door          */
 /* ------------------------------------------------------------------ */
 
@@ -1086,8 +1200,9 @@ const model = {
   mezzRect: mezz ? [r2(mezz.b[0]), r2(mezz.b[2]), r2(mezz.b[3]), r2(mezz.b[5])] : null,
   rooms: rooms.length,
   floorArea: Math.round(rooms.reduce((n, r) => n + r.area, 0)),
-  doors: doors.length,
-  cleanroomDoors: doors.filter((d) => d.cls === "door-clean").length,
+  doors: doors.filter((d) => !d.proposed).length,
+  cleanroomDoors: doors.filter((d) => d.cls === "door-clean" && !d.proposed).length,
+  proposedDoors: doors.filter((d) => d.proposed).length,
   racks: count("rack"),
   buildings: others,
 };

@@ -32,6 +32,10 @@ export interface RawDoor {
   a: number;
   b: number;
   cls: "door-clean" | "door" | "door-roller";
+  /** Not in the model: proposed so the room can be reached (see tools/ifc/pharma.mjs). */
+  proposed?: boolean;
+  /** Thickness of the wall a proposed door stands in, m. */
+  t?: number;
 }
 
 export interface RawLink {

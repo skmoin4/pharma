@@ -8,12 +8,15 @@ import { useApp } from "@/lib/store";
 export function ViewControls() {
   const resetView = useApp((s) => s.resetView);
   const kiosk = useApp((s) => s.kiosk);
+  // The room sheet takes this corner.
+  const hidden = useApp((s) => s.room !== null);
   const [full, setFull] = useState(false);
   useEffect(() => {
     const on = () => setFull(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", on);
     return () => document.removeEventListener("fullscreenchange", on);
   }, []);
+  if (hidden) return null;
   return (
     <div className="pointer-events-auto absolute right-4 bottom-24 z-20 hidden flex-col gap-2 md:flex lg:right-8" data-tour-keep>
       <button type="button" onClick={resetView} title={controls.reset} aria-label={controls.reset} className="glass grid size-12 place-items-center rounded-full text-white/80 transition-colors hover:text-cyan-300">

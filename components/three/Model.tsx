@@ -87,7 +87,7 @@ function dress(root: Object3D, looks: Record<string, Look>, plant: boolean): Map
     if (!mesh.isMesh) return;
     const look = looks[mesh.name] ?? looks.misc;
     if (mesh.name === "caps") {
-      mesh.material = new MeshBasicMaterial({ color: "#0b1a24", transparent: true, opacity: 0 });
+      mesh.material = new MeshBasicMaterial({ color: "#081620", transparent: true, opacity: 0 });
       mesh.visible = false;
     } else {
       mesh.material = makeMaterial(look, plant && CUT_PARTS.has(mesh.name), plant && FADE_PARTS.has(mesh.name));
@@ -119,6 +119,7 @@ export function PlantModel() {
   const parts = useMemo(() => dress(gltf.scene, PLANT_LOOK, true), [gltf.scene]);
   const mode = useApp((s) => s.mode);
   const intro = useApp((s) => s.intro);
+  const inside = useApp((s) => s.inside);
   const target = OPEN_MODES.has(mode) ? 1 : 0;
 
   useEffect(
@@ -134,7 +135,10 @@ export function PlantModel() {
     const o = live.open;
     // During the intro the block rises out of the ground; opened, it is cut above the doors.
     const closed = (MODEL.ridge + 2) * smooth(0, 0.86, live.build) + 0.05;
-    cutPlane.constant = closed + (MODEL.cut - closed) * smooth(0.2, 0.92, o);
+    // Standing in a room, its walls rise again to just above its ceiling.
+    live.inside = ease(live.inside, inside ? 1 : 0, 2.6, dt);
+    const cut = MODEL.cut + (live.insideH + 0.45 - MODEL.cut) * smooth(0, 1, live.inside);
+    cutPlane.constant = closed + (cut - closed) * smooth(0.2, 0.92, o);
 
     for (const name of FADE_PARTS) {
       const mesh = parts.get(name);
@@ -148,7 +152,7 @@ export function PlantModel() {
     }
     const caps = parts.get("caps");
     if (caps) {
-      const k = smooth(0.75, 1, o);
+      const k = smooth(0.75, 1, o) * (1 - smooth(0, 0.5, live.inside));
       caps.visible = k > 0.01;
       (caps.material as MeshBasicMaterial).opacity = k;
       caps.position.y = (caps.userData.baseY as number) + cutPlane.constant - 0.004;

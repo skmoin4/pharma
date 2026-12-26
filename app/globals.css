@@ -408,3 +408,10 @@ h3 {
 .tip[data-on] {
   opacity: 1;
 }
+
+/* Standing inside a room: the tab's panel steps aside, the room sheet stays. */
+.panel[data-inside] {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-12px);
+}

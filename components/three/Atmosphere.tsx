@@ -145,7 +145,7 @@ export function Atmosphere({ shadowSize }: { shadowSize: number }) {
       hemi.current.intensity = 1.25 - 0.1 * n;
     }
     // A work light inside the opened block, so the plan reads at night.
-    if (work.current) work.current.intensity = live.open * n * 0.85;
+    if (work.current) work.current.intensity = live.open * n * 0.85 * (1 - live.inside) + live.inside * 0.42;
   });
 
   return (

@@ -42,7 +42,7 @@ export const unsupported = {
   body: "WebGL is turned off or not available. Open this page on a recent phone, tablet or computer.",
 };
 
-export const hint = { mouse: "Drag to orbit · Scroll to zoom · Right-drag to pan", touch: "Drag to orbit · Pinch to zoom" };
+export const hint = { mouse: "Drag to orbit · Scroll to zoom · Right-drag to pan", touch: "Drag to orbit · Pinch to zoom", inside: "Drag to look around" };
 
 export const intro = {
   line: "A pharma plant, opened from its Revit model",
@@ -92,7 +92,7 @@ export const overview = {
       {
         tag: "Added for this demo",
         tone: "#FFB547",
-        text: "Room names and grades, pressures and air changes, air handling units, ducts and terminal filters, process equipment. Illustrative until the project's room schedule is loaded.",
+        text: "Room names and grades, pressures and air changes, doors where a room had none, ceilings where a cleanroom had none, air handling units, ducts, chilled water and terminal filters, process equipment. Illustrative until the project's room schedule is loaded.",
       },
     ],
   },
@@ -111,6 +111,7 @@ export const cleanrooms = {
     none: "None found",
   },
   note: "Names and grades are an illustrative zoning over the real plan.",
+  proposed: { title: "Proposed doors", body: "doors proposed where the model has none, drawn in amber" },
 };
 
 export const pressure = {
@@ -128,6 +129,7 @@ export const flows: {
   stats: { length: string; rooms: string; doors: string };
   journey: { start: string; exit: string; next: string; prev: string; title: string };
   gap: string;
+  proposed: string;
   note: string;
 } = {
   title: "People, material, product",
@@ -135,7 +137,8 @@ export const flows: {
   routes: { people: "People", material: "Material", product: "Product", waste: "Waste" },
   stats: { length: "m walked", rooms: "rooms", doors: "doors" },
   journey: { start: "Follow a batch", exit: "Whole route", next: "Next", prev: "Back", title: "A batch, room by room" },
-  gap: "Some stops are not joined by a door in the model yet.",
+  gap: "Some stops are not joined by any door.",
+  proposed: "of them proposed, not in the model",
   note: "Which rooms a route visits follows the illustrative zoning. The path itself is measured in the model.",
 };
 
@@ -145,7 +148,7 @@ export const hvac = {
   run: "Lay out the air side",
   rerun: "Run again",
   running: "Laying out",
-  views: { zones: "Zones", supply: "Supply", return: "Return" },
+  views: { zones: "Zones", supply: "Supply", return: "Return", water: "Water" },
   stats: {
     ahus: "air handling units",
     hepa: "terminal filters",
@@ -155,9 +158,11 @@ export const hvac = {
     ret: "m return duct",
     flow: "m³/h supply air",
     cfm: "cfm",
+    water: "m chilled water pipe",
+    tons: "tons of cooling",
   },
   zones: "Air by zone",
-  note: "Sizing rules are sample values: 1,000 m³/h per terminal filter, 60,000 m³/h per unit.",
+  note: "Sizing rules are sample values: 1,000 m³/h per terminal filter, 60,000 m³/h per unit, one ton of cooling per 400 cfm.",
 };
 
 export interface ToolCopy {
@@ -276,6 +281,10 @@ export const utilities: {
 
 export const sheet = {
   close: "Close",
+  enter: "Step inside",
+  leave: "Back to the plan",
+  proposedDoors: "proposed",
+  modelled: "modelled",
   real: "Measured in the model",
   basis: "Design basis · illustrative",
   rows: {
@@ -295,7 +304,7 @@ export const sheet = {
   },
   outdoors: "Outdoors",
   noDoor: "No door modelled",
-  ceiling: { yes: "to the modelled ceiling", no: "to the mezzanine soffit", eaves: "to the eaves" },
+  ceiling: { yes: "to the modelled ceiling", no: "to the mezzanine soffit", eaves: "to the eaves", proposed: "ceiling assumed, none modelled" },
   unnamed: "Named from its position: not in the illustrative schedule.",
 };
 

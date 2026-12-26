@@ -61,6 +61,7 @@ export function HvacLayer({ derived }: { derived: Derived }) {
   const ret = useMemo(() => design.ducts.filter((d) => d.kind === "return"), [design]);
   const supplyRef = useRef<InstancedMesh>(null);
   const returnRef = useRef<InstancedMesh>(null);
+  const waterRef = useRef<InstancedMesh>(null);
   const terminalRef = useRef<InstancedMesh>(null);
   const riserRef = useRef<InstancedMesh>(null);
   const ahuRef = useRef<InstancedMesh>(null);
@@ -73,6 +74,7 @@ export function HvacLayer({ derived }: { derived: Derived }) {
     () => ({
       supply: new MeshStandardMaterial({ color: "#2aa9e6", roughness: 0.5, metalness: 0.2, emissive: SUPPLY_COLOR, emissiveIntensity: 0.12, transparent: true }),
       ret: new MeshStandardMaterial({ color: RETURN_COLOR, roughness: 0.5, metalness: 0.2, emissive: RETURN_COLOR, emissiveIntensity: 0.1, transparent: true }),
+      water: new MeshStandardMaterial({ roughness: 0.35, metalness: 0.5, emissive: "#0b5a82", emissiveIntensity: 0.5, transparent: true }),
       terminal: new MeshStandardMaterial({ color: "#eaf6ff", roughness: 0.3, emissive: "#bfe9ff", emissiveIntensity: 1.5, transparent: true }),
       ahu: new MeshStandardMaterial({ roughness: 0.5, metalness: 0.4, transparent: true }),
     }),
@@ -82,6 +84,17 @@ export function HvacLayer({ derived }: { derived: Derived }) {
   useLayoutEffect(() => {
     supply.forEach((d, i) => supplyRef.current && placeDuct(d, supplyRef.current, i));
     ret.forEach((d, i) => returnRef.current && placeDuct(d, returnRef.current, i));
+    const w = waterRef.current;
+    if (w) {
+      const c = new Color();
+      design.water.forEach((d, i) => {
+        placeDuct(d, w, i);
+        w.setColorAt(i, c.set(d.kind === "supply" ? "#6FE3FF" : "#2f8fc4"));
+      });
+      w.instanceMatrix.needsUpdate = true;
+      if (w.instanceColor) w.instanceColor.needsUpdate = true;
+      w.computeBoundingSphere();
+    }
     const t = terminalRef.current;
     if (t) {
       design.terminals.forEach((term, i) => {
@@ -188,7 +201,7 @@ export function HvacLayer({ derived }: { derived: Derived }) {
     const k = level.current * live.open;
     const p = smooth(0, 1, progress.current);
     const zones = mode === "hvac" && view === "zones";
-    const showSupply = diagram || view !== "return";
+    const showSupply = diagram || view === "supply" || view === "zones";
     const showReturn = diagram || view === "return" || zones;
 
     const set = (mesh: InstancedMesh | null, total: number, on: boolean, mat: MeshStandardMaterial, dim = 1) => {
@@ -200,6 +213,7 @@ export function HvacLayer({ derived }: { derived: Derived }) {
     set(supplyRef.current, supply.length, showSupply, mats.supply, zones ? 0.5 : 1);
     set(returnRef.current, ret.length, showReturn, mats.ret, zones ? 0.5 : 1);
     set(terminalRef.current, design.terminals.length, showSupply && !zones, mats.terminal);
+    set(waterRef.current, design.water.length, mode === "hvac" && (view === "water" || zones), mats.water);
     if (riserRef.current) {
       riserRef.current.count = Math.floor(design.risers.length * p);
       riserRef.current.visible = k > 0.02 && riserRef.current.count > 0;
@@ -225,6 +239,7 @@ export function HvacLayer({ derived }: { derived: Derived }) {
     <>
       <instancedMesh ref={supplyRef} args={[box, mats.supply, supply.length]} visible={false} renderOrder={6} />
       <instancedMesh ref={returnRef} args={[box, mats.ret, ret.length]} visible={false} renderOrder={6} />
+      <instancedMesh ref={waterRef} args={[box, mats.water, design.water.length]} visible={false} frustumCulled={false} />
       <instancedMesh ref={terminalRef} args={[box, mats.terminal, design.terminals.length]} visible={false} frustumCulled={false} />
       <instancedMesh ref={riserRef} args={[box, mats.ret, design.risers.length]} visible={false} frustumCulled={false} />
       <instancedMesh ref={ahuRef} args={[box, mats.ahu, design.ahus.length]} visible={false} frustumCulled={false} castShadow />

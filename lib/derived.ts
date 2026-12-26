@@ -112,7 +112,8 @@ export function derive(plant: Plant): Derived {
   const order = plant.rooms.map((r) => r.i).sort((a, b) => plant.rooms[a].x - plant.rooms[b].x);
   const rank = new Float32Array(plant.rooms.length);
   order.forEach((room, k) => (rank[room] = k / Math.max(1, order.length - 1)));
-  const doors = plant.doors;
+  // Figures are about the model's own doors.
+  const doors = plant.doors.filter((d) => !d.proposed);
   const derived: Derived = {
     routes: buildRoutes(plant),
     hvac: designHvac(plant),

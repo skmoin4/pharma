@@ -10,6 +10,8 @@ export interface View {
 }
 
 export const FOV = 30;
+/** Field of view standing inside a room. */
+export const INSIDE_FOV = 68;
 
 /** Where the opening fly-in starts. */
 export const INTRO_START: View = { position: [520, 360, 640], target: [-30, 0, 0] };

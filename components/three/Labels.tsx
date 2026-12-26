@@ -60,11 +60,13 @@ export function LabelsOverlay() {
   const grade = useApp((s) => s.grade);
   const utility = useApp((s) => s.utility);
   const intro = useApp((s) => s.intro);
+  const inside = useApp((s) => s.inside);
   const props = useData((s) => s.props);
 
   const items = useMemo<Item[]>(() => {
     const out: Item[] = [];
-    if (!plant || !derived) return out;
+    // Standing in a room: nothing floats in front of the view.
+    if (!plant || !derived || inside) return out;
     const s = useApp.getState();
     if (mode === "overview") {
       out.push(
@@ -173,7 +175,7 @@ export function LabelsOverlay() {
       out.push({ key: "util-piperack", kind: "pin", x: 78, y: 12, z: -62, text: utilityCopy.items.piperack.name, sub: utilityCopy.items.piperack.short, color: utility === "piperack" ? "#6FE3FF" : undefined, onClick: () => s.setUtility("piperack") });
     }
     return out;
-  }, [mode, plant, derived, room, route, journey, step, tool, hvacView, grade, utility, props]);
+  }, [mode, plant, derived, room, route, journey, step, tool, hvacView, grade, utility, props, inside]);
 
   useEffect(() => {
     bus.items = items;

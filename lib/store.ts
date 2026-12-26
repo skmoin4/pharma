@@ -14,7 +14,7 @@ export const OPEN_MODES: ReadonlySet<Mode> = new Set(["cleanrooms", "pressure", 
 export type RouteId = "people" | "material" | "product" | "waste";
 export type ToolId = "spaces" | "zoning" | "airflow" | "diagram" | "panels" | "coving" | "doors";
 export type UtilityId = "chillers" | "towers" | "generators" | "transformers" | "pumps" | "piperack";
-export type HvacView = "zones" | "supply" | "return";
+export type HvacView = "zones" | "supply" | "return" | "water";
 
 export type WebglState = "pending" | "ok" | "unsupported";
 
@@ -23,6 +23,8 @@ interface AppState {
   /** Selected room (index), hovered room. */
   room: number | null;
   hover: number | null;
+  /** Standing inside the picked room, at eye height. */
+  inside: boolean;
   /** Night look (the brand's) or daylight. */
   night: boolean;
   /** Scene has drawn its first frames. */
@@ -59,6 +61,7 @@ interface AppState {
   setMode: (mode: Mode) => void;
   pickRoom: (room: number | null) => void;
   setHover: (room: number | null) => void;
+  setInside: (inside: boolean) => void;
   setNight: (night: boolean) => void;
   setReady: () => void;
   setWebgl: (webgl: WebglState) => void;
@@ -85,6 +88,7 @@ export const useApp = create<AppState>((set) => ({
   mode: "overview",
   room: null,
   hover: null,
+  inside: false,
   night: true,
   ready: false,
   webgl: "pending",
@@ -105,8 +109,9 @@ export const useApp = create<AppState>((set) => ({
   region: null,
   view: 0,
 
-  setMode: (mode) => set({ mode, room: null, hover: null, check: null, utility: null, journey: false, touched: true }),
-  pickRoom: (room) => set({ room, touched: true }),
+  setMode: (mode) => set({ intro: "done", mode, room: null, hover: null, inside: false, check: null, utility: null, journey: false, touched: true }),
+  pickRoom: (room) => set({ intro: "done", room, inside: false, touched: true }),
+  setInside: (inside) => set({ inside, hover: null }),
   setHover: (hover) => set((s) => (s.hover === hover ? s : { hover })),
   setNight: (night) => set({ night }),
   setReady: () => set({ ready: true }),
@@ -126,12 +131,13 @@ export const useApp = create<AppState>((set) => ({
   setTour: (tour) => set({ tour }),
   setKiosk: (kiosk) => set({ kiosk }),
   setRegion: (region) => set({ region }),
-  resetView: () => set((s) => ({ view: s.view + 1, room: null, utility: null })),
+  resetView: () => set((s) => ({ view: s.view + 1, room: null, inside: false, utility: null })),
   reset: () =>
     set({
       mode: "overview",
       room: null,
       hover: null,
+      inside: false,
       route: "people",
       step: 0,
       journey: false,

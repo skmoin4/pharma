@@ -19,11 +19,18 @@ send and where it goes.
 These came out of rebuilding the rooms. They are also on the page, under Cleanrooms, Model check.
 
 - No Room or Space objects in the export.
-- 78 of the 201 enclosed rooms have no door modelled.
-- Many rooms have no ceiling modelled, so their height is taken to the mezzanine soffit.
-- Because doors are missing, the rooms fall into 91 groups that no door joins. The packing
-  hall, the sterile suite and the main change rooms cannot be reached from the corridor yet, so
-  routes on the page run only where real doors allow.
+- 78 of the 201 enclosed rooms have no door modelled. Because of that the rooms fall into 91
+  groups that no door joins: the packing hall, the sterile suite and the main change rooms
+  cannot be reached from the corridor.
+- 57 cleanrooms have no ceiling modelled.
+
+What we did about it on the page, so the plant can still be shown working:
+
+- **90 doors are proposed**, one in a shared wall for every closed-off room, opening onto a
+  corridor where there is one. They are drawn in amber and counted separately from the 138
+  modelled doors. Please confirm or correct their positions, then add them to the model.
+- **A ceiling is assumed** at 2.55 m (the height of the ceilings the model does have) in the
+  cleanrooms without one, so air volumes are realistic.
 
 ## Decisions for the client
 
@@ -32,5 +39,6 @@ These came out of rebuilding the rooms. They are also on the page, under Cleanro
 - Terminal filter and unit ratings for the HVAC run (1,000 m³/h per filter and 60,000 m³/h per
   unit assumed).
 - Capacities of chillers, cooling towers, generators and transformers. The IFC does not carry
-  them, so the page quotes counts only.
+  them, so the page quotes counts only. The HVAC tab shows an estimated cooling load from a
+  sample rule (one ton per 400 cfm); replace it with the project's figure.
 - Exhibition date, venue and stand number, if the page should mention them.

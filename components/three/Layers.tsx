@@ -9,8 +9,10 @@ import { useApp } from "@/lib/store";
 import { Equipment } from "./Equipment";
 import { FlowLayer } from "./FlowLayer";
 import { HvacLayer } from "./HvacLayer";
+import { Interior } from "./Interior";
 import { LabelProjector } from "./Labels";
 import { PressureLayer } from "./PressureLayer";
+import { ProposedDoors } from "./ProposedDoors";
 import { RoomsLayer } from "./RoomsLayer";
 import { ToolsLayer } from "./ToolsLayer";
 
@@ -34,6 +36,8 @@ export function Layers() {
       <ToolClock />
       <RoomsLayer plant={plant} derived={derived} />
       <Equipment plant={plant} />
+      <ProposedDoors plant={plant} />
+      <Interior plant={plant} derived={derived} />
       <PressureLayer plant={plant} derived={derived} />
       <FlowLayer derived={derived} />
       <HvacLayer derived={derived} />

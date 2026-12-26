@@ -57,6 +57,8 @@ export interface Riser {
 
 export interface HvacDesign {
   ducts: Duct[];
+  /** Chilled water flow and return, from the yard side to each unit. */
+  water: Duct[];
   terminals: Terminal[];
   ahus: Ahu[];
   risers: Riser[];
@@ -70,6 +72,9 @@ export interface HvacDesign {
     /** m³/h. */
     flow: number;
     cfm: number;
+    waterLength: number;
+    /** Cooling for the supply air, tons of refrigeration (sample rule, see COOLING_CFM_PER_TON). */
+    coolingTons: number;
   };
 }
 
@@ -77,6 +82,8 @@ export interface HvacDesign {
 const DECK = MODEL.mezz ?? 4;
 const Y_SUPPLY = DECK + 1.25;
 const Y_RETURN = DECK + 2.15;
+/** Sample rule for the cooling a cleanroom air side needs: one ton of refrigeration per this many cfm. */
+export const COOLING_CFM_PER_TON = 400;
 /** Largest air handling unit, m³/h. */
 const AHU_MAX = 60000;
 
@@ -259,10 +266,37 @@ export function designHvac(plant: Plant): HvacDesign {
   ducts.sort((a, b) => a.order - b.order);
   terminals.sort((a, b) => a.order - b.order);
 
+  // Chilled water: a flow and return pair along the block's north side, in from the yard (east),
+  // with a branch to every unit.
+  const water: Duct[] = [];
+  let waterLength = 0;
+  if (ahus.length) {
+    const zt = MODEL.plant[1] + 2.4;
+    const y = DECK + 0.45;
+    const east = MODEL.plant[2] - 1.2;
+    const west = Math.min(...ahus.map((a) => a.x));
+    const span = Math.max(1, east - west);
+    ([["supply", 0], ["return", 0.5]] as const).forEach(([kind, off]) => {
+      const pipe = (a: [number, number, number], b: [number, number, number], size: number, order: number) => {
+        water.push({ ax: a[0], ay: a[1], az: a[2], bx: b[0], by: b[1], bz: b[2], w: size, h: size, kind, zone: "services", order });
+        waterLength += Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      };
+      const stops = [...new Set(ahus.map((a) => a.x))].sort((p, q) => q - p);
+      let x = east;
+      for (const sx of stops) {
+        pipe([x, y, zt + off], [sx, y, zt + off], 0.42, (east - x) / span);
+        x = sx;
+      }
+      for (const a of ahus) pipe([a.x + off, y, zt + off], [a.x + off, y, a.z - 3.2], 0.26, (east - a.x) / span);
+    });
+    water.sort((a, b) => a.order - b.order);
+  }
+
   const hepa = terminals.filter((t) => t.hepa).length;
   const flow = plant.totals.supply;
   return {
     ducts,
+    water,
     terminals,
     ahus,
     risers,
@@ -275,6 +309,8 @@ export function designHvac(plant: Plant): HvacDesign {
       returnLength: Math.round(returnLength),
       flow,
       cfm: Math.round((flow * 0.5886) / 100) * 100,
+      waterLength: Math.round(waterLength),
+      coolingTons: Math.round((flow * 0.5886) / COOLING_CFM_PER_TON / 10) * 10,
     },
   };
 }

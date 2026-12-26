@@ -21,10 +21,10 @@ npm run lint
 | Tab | What it shows |
 |---|---|
 | Campus | The whole site from the IFC: buildings, roads, parking, pipe rack, utility yard |
-| Cleanrooms | Roof off, walls cut at 1.2 m. Rooms coloured by grade, a data sheet per room, model checks |
+| Cleanrooms | Roof off, walls cut at 1.2 m. Rooms coloured by grade, room search, a data sheet per room, model checks. "Step inside" stands you in the room at eye height |
 | Pressure | Each room raised to its design pressure, an arrow through every real door |
 | Flows | People, material, product and waste routes along walkable paths through the real doors |
-| HVAC | Air handling units, supply and return ducts, terminal filters, laid out over the rooms |
+| HVAC | Air handling units, supply and return ducts, terminal filters and chilled water, laid out over the rooms |
 | Morph tools | Seven MorphLab-SmartDesign tools run on the plan, each with a counted result |
 | Utilities | Chillers, cooling towers, generators, transformers, pumps, as modelled |
 
@@ -38,8 +38,13 @@ Three kinds of data, kept apart in the code and labelled on the page:
    walls of the production block to find its rooms, measures them, finds which door joins which
    rooms, and traces walkable paths between doors.
 3. **Added for the demo**: room names and grades (`lib/program.ts`), pressures and air changes,
-   the HVAC layout (`lib/hvac.ts`), process equipment (`components/three/Equipment.tsx`). These
-   are illustrative until the project's room schedule replaces them. See `CLIENT-TODO.md`.
+   the HVAC layout and chilled water (`lib/hvac.ts`), process equipment
+   (`components/three/Equipment.tsx`). These are illustrative until the project's room schedule
+   replaces them. See `CLIENT-TODO.md`.
+4. **Proposed where the model has a gap**: a door for every room the model leaves closed on all
+   sides (the converter picks a wall shared with a room that is already reachable, a corridor
+   for preference), and a ceiling for every cleanroom without one. Both are drawn or labelled
+   as proposed (amber), never as part of the model.
 
 Every figure on the page is counted from this data. None is typed into the copy.
 
@@ -87,6 +92,8 @@ components/three/       the 3D scene
   Stage, World          canvas, postprocessing
   Atmosphere            sky, sun or moon, fog, ground grid
   Model                 site.glb and plant.glb (roof lift, wall cut)
+  ProposedDoors         doors proposed where the model has none (amber)
+  Interior              ceiling, filters and light when standing in a room
   Props                 instanced families, racking, trees
   RoomsLayer            room floors, hover and click
   PressureLayer, FlowLayer, HvacLayer, ToolsLayer, Equipment

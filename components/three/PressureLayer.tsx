@@ -118,7 +118,7 @@ export function PressureLayer({ plant, derived }: { plant: Plant; derived: Deriv
   const o = useMemo(() => new Object3D(), []);
   useFrame((_, dt) => {
     level.current = ease(level.current, active ? 1 : 0, 3, dt);
-    const k = level.current * live.open;
+    const k = level.current * live.open * (1 - live.inside);
     if (group.current) {
       group.current.visible = k > 0.01;
       group.current.scale.y = Math.max(0.001, k);

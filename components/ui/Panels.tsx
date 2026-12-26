@@ -230,6 +230,14 @@ function CleanroomsPanel({ plant }: { plant: Plant }) {
           ))}
         </ul>
       </div>
+      {plant.proposedDoors > 0 && (
+        <p className="mt-4 flex items-start gap-2.5 border-t border-white/8 pt-3 text-[12px] leading-snug text-white/75">
+          <span aria-hidden className="mt-0.5 h-3.5 w-1.5 shrink-0 rounded-sm bg-amber-400" />
+          <span>
+            <span className="font-semibold text-amber-400 tabular-nums">{plant.proposedDoors}</span> {cleanrooms.proposed.body}
+          </span>
+        </p>
+      )}
       <Note>{cleanrooms.note}</Note>
     </>
   );
@@ -349,6 +357,11 @@ function FlowsPanel({ plant, derived }: { plant: Plant; derived: Derived }) {
         />
       )}
       {built && built.gaps > 0 && <p className="mt-3 text-[12px] text-amber-400">{flows.gap}</p>}
+      {built && built.proposed > 0 && (
+        <p className="mt-3 text-[12px] text-amber-400">
+          {built.proposed} {flows.proposed}
+        </p>
+      )}
       {route === "product" && (
         <Primary onClick={() => setJourney(true)}>
           <Icon name="play" className="size-4" />
@@ -392,6 +405,7 @@ function HvacPanel({ plant, derived }: { plant: Plant; derived: Derived }) {
               { id: "zones", name: hvac.views.zones },
               { id: "supply", name: hvac.views.supply, tone: "#1BA3E0" },
               { id: "return", name: hvac.views.return, tone: "#FF9F6B" },
+              { id: "water", name: hvac.views.water, tone: "#6FE3FF" },
             ]}
           />
           <Stats
@@ -402,6 +416,8 @@ function HvacPanel({ plant, derived }: { plant: Plant; derived: Derived }) {
               { value: <Count value={t.returnLength} of="hvac" />, label: hvac.stats.ret, tone: "#FF9F6B" },
               { value: <Count value={t.flow} of="hvac" />, label: hvac.stats.flow },
               { value: <Count value={t.cfm} of="hvac" />, label: hvac.stats.cfm },
+              { value: <Count value={t.waterLength} of="hvac" />, label: hvac.stats.water, tone: "#6FE3FF" },
+              { value: <Count value={t.coolingTons} of="hvac" />, label: hvac.stats.tons },
             ]}
           />
         </>
@@ -548,10 +564,11 @@ export function ModePanel() {
   const mode = useApp((s) => s.mode);
   const plant = useData((s) => s.plant);
   const hasRoom = useApp((s) => s.room !== null);
+  const inside = useApp((s) => s.inside);
   const derived = useMemo(() => (plant ? derive(plant) : null), [plant]);
   if (!plant || !derived) return null;
   return (
-    <aside className="panel glass" data-mode={mode} data-behind={hasRoom || undefined} aria-live="polite">
+    <aside className="panel glass" data-mode={mode} data-behind={hasRoom || undefined} data-inside={inside || undefined} aria-live="polite">
       <div key={mode} className="panel-body">
         {mode === "overview" && <OverviewPanel plant={plant} />}
         {mode === "cleanrooms" && <CleanroomsPanel plant={plant} />}

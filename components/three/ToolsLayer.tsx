@@ -65,7 +65,8 @@ export function ToolsLayer({ plant, derived }: { plant: Plant; derived: Derived 
     const out: { x: number; z: number; r: number; turn: number; color: string; rank: number }[] = [];
     for (const d of plant.doors) {
       if (d.cls === "door-roller") continue;
-      const color = d.cls === "door-clean" ? "#6FE3FF" : "#FFB547";
+      // Proposed doors keep the amber of everything that is not in the model.
+      const color = d.proposed ? "#FFB547" : d.cls === "door-clean" ? "#6FE3FF" : "#C9D6DE";
       const rank = rankOf(d.a >= 0 ? d.a : d.b);
       const half = d.w / 2;
       if (d.alongX) {

@@ -241,8 +241,8 @@ const ASSIGN: Record<number, Spec> = {
   57: ["Amenity corridor", "NC", "corridor", "admin"],
   // Building services
   // Staff entry: the only door chain from outdoors to the peripheral corridor
-  34: ["Staff entrance and shoe change", "NC", "change", "admin"],
-  63: ["Primary change room", "CNC", "change", "admin"],
+  34: ["Service entrance", "NC", "change", "admin"],
+  63: ["Service change room", "CNC", "change", "admin"],
   62: ["Hand wash and airlock", "CNC", "airlock", "admin"],
   33: ["Staff lockers", "NC", "amenity", "admin"],
   16: ["UPS room", "NC", "utility", "services"],
@@ -273,8 +273,10 @@ export interface Room extends RawRoom {
   /** Design temperature and relative humidity, as text. */
   temp: string;
   rh: string;
-  /** Doors of this room (indices into Plant.doors). */
+  /** Doors of this room (indices into Plant.doors), the model's and the proposed ones. */
   doors: number[];
+  /** The model has no ceiling here: one is assumed at the height of the modelled ceilings. */
+  ceilingProposed: boolean;
   /** True when the name comes from ASSIGN (else from the zone's default). */
   named: boolean;
 }
@@ -308,6 +310,8 @@ export interface Plant {
     byGrade: Record<Grade, { rooms: number; area: number }>;
     byZone: Record<Zone, { rooms: number; area: number; supply: number }>;
   };
+  /** Doors proposed where the model has none. */
+  proposedDoors: number;
   checks: ModelCheck[];
 }
 
@@ -336,6 +340,10 @@ const designTemp = (fn: Fn, grade: Grade, name: string): [string, string] => {
 };
 
 export function buildPlant(file: RoomsFile): Plant {
+  // Height of the ceilings the model does have: classified rooms without one are given the same.
+  const heights = new Map<number, number>();
+  for (const r of file.rooms) if (r.ceiled) heights.set(r.h, (heights.get(r.h) ?? 0) + 1);
+  const typical = [...heights].sort((a, b) => b[1] - a[1])[0]?.[0];
   const rooms: Room[] = file.rooms.map((raw, i) => {
     const no = Number(raw.id.slice(1));
     const spec = ASSIGN[no] ?? fallback(raw);
@@ -343,14 +351,18 @@ export function buildPlant(file: RoomsFile): Plant {
     const info = GRADE_INFO[grade];
     // Warehouses breathe slowly and over their whole height; everything else by its grade.
     const acph = fn === "warehouse" || fn === "dispatch" ? 4 : grade === "A" ? 240 : info.acph;
-    const volume = raw.area * raw.h;
+    const ceilingProposed = typical !== undefined && !raw.ceiled && grade !== "NC" && grade !== "CNC";
+    const h = ceilingProposed ? typical : raw.h;
+    const volume = raw.area * h;
     const supply = Math.round((volume * acph) / 50) * 50;
     const classified = grade !== "NC" && grade !== "CNC";
-    const per = classified ? TERMINAL_FLOW.hepa : raw.h > 6 ? TERMINAL_FLOW.grille : TERMINAL_FLOW.diffuser;
+    const per = classified ? TERMINAL_FLOW.hepa : h > 6 ? TERMINAL_FLOW.grille : TERMINAL_FLOW.diffuser;
     const terminals = Math.max(1, Math.min(72, Math.ceil(supply / per)));
     const [temp, rh] = designTemp(fn, grade, name);
     return {
       ...raw,
+      h,
+      ceilingProposed,
       i,
       no,
       name,
@@ -444,11 +456,12 @@ export function buildPlant(file: RoomsFile): Plant {
 
   // What the model itself still needs before a real design run (found, not assumed).
   const isClassified = (r: Room) => r.grade !== "NC" && r.grade !== "CNC";
-  const noDoor = rooms.filter((r) => r.doors.length === 0);
-  const noCeiling = rooms.filter((r) => isClassified(r) && !r.ceiled);
+  const proposed = doors.filter((d) => d.proposed).length;
+  const noDoor = rooms.filter((r) => r.doors.every((di) => doors[di].proposed));
+  const noCeiling = rooms.filter((r) => r.ceilingProposed);
   const steep = new Set<number>();
   for (const d of doors) {
-    if (d.a < 0 || d.b < 0) continue;
+    if (d.a < 0 || d.b < 0 || d.proposed) continue;
     if (Math.abs(rooms[d.a].pa - rooms[d.b].pa) > 20) {
       steep.add(d.a);
       steep.add(d.b);
@@ -465,13 +478,13 @@ export function buildPlant(file: RoomsFile): Plant {
     {
       id: "doors",
       label: "Rooms without a modelled door",
-      detail: "Enclosed by walls on every side. Add the door, or merge with the room next to it.",
+      detail: `Closed on every side in the model. ${proposed} doors are proposed (amber) so that every room can be reached.`,
       rooms: noDoor.map((r) => r.i),
     },
     {
       id: "ceilings",
       label: "Classified rooms without a ceiling",
-      detail: "Air volume is taken to the mezzanine soffit until a ceiling is modelled.",
+      detail: `A ceiling is assumed at ${typical?.toFixed(2) ?? "?"} m, the height of the ceilings the model does have.`,
       rooms: noCeiling.map((r) => r.i),
     },
     {
@@ -496,6 +509,7 @@ export function buildPlant(file: RoomsFile): Plant {
     links: file.links,
     roomAt,
     totals: { area, classified, classifiedArea, supply, terminals, byGrade, byZone },
+    proposedDoors: proposed,
     checks,
   };
 }
