@@ -1,0 +1,62 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# large BIM source models (kept locally for later, too big for GitHub)
+*.nwd
+*.nwc
+*.rvt
+*.ifc
+*.ifczip
+
+# large reference media in project root (never commit)
+/INTERACTIVE_EXT_MORPH.mp4
+/healthbim/
+
+# APS model pipeline: downloads and converted models (large, project data)
+/tools/aps/out/
+/tools/ifc/out/
+
+# exhibition film deliverables (large, shared outside git)
+/Morph_Hospital_Exhibition_Deliverables/
+
+# converter cache and debug files
+/tools/ifc/out/
